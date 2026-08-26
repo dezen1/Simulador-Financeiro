@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulador Financeiro do Brain Care</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --primary: #1e3d59;
+      --primary-light: #2b5876;
+      --secondary: #17b978;
+      --danger: #ff6e40;
+      --bg: #f5f7fb;
+      --card-bg: #ffffff;
+      --text: #2d3748;
+      --text-muted: #718096;
+      --border: #e2e8f0;
+    }
+
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      padding: 24px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    header h1 {
+      color: var(--primary);
+      font-size: 1.8rem;
+      margin-bottom: 6px;
+    }
+
+    header p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    /* Grid Layout, basicao café com leite */
+    .grid {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 24px;
+    }
+
+    @media (max-width: 900px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Cards do role todo */
+    .card {
+      background: var(--card-bg);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+      border: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+
+    .card h2 {
+      font-size: 1.1rem;
+      color: var(--primary);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Sliders / Inputs (IA fez) */
+    .control-group {
+      margin-bottom: 16px;
+    }
+
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .control-value {
+      color: var(--primary-light);
+      font-weight: 700;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      background: #cbd5e0;
+      outline: none;
+      -webkit-appearance: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--primary);
+      cursor: pointer;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+
+    /* KPIs */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .kpi-title {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      font-weight: bold;
+      color: var(--text-muted);
+      letter-spacing: 0.5px;
+    }
+
+    .kpi-value {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin-top: 4px;
+    }
+
+    .kpi-value.positive {
+      color: var(--secondary);
+    }
+
+    /* Canvas Charts */
+    .chart-container {
+      position: relative;
+      width: 100%;
+      height: 280px;
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <header>
+      <h1>BrainCare — Simulador de Viabilidade e Escala</h1>
+      <p>Simulação dinâmica de ganhos, gastos, etc.</p>
+    </header>
+
+    <div class="grid">
+      <!-- Painel de Controles -->
+      <aside>
+        <div class="card">
+          <h2>Parâmetros do Modelo</h2>
+
+          <div class="control-group">
+            <div class="control-header">
+              <span>Colaboradores Ativos</span>
+              <span class="control-value" id="valPessoas">1.500</span>
+            </div>
+            <input type="range" id="inputPessoas" min="50" max="5000" step="25" value="1500">
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <span>Preço por Colaborador / Mês</span>
+              <span class="control-value" id="valPreco">R$ 10,00</span>
+            </div>
+            <input type="range" id="inputPreco" min="2" max="50" step="0.5" value="10">
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <span>Investimento em Marketing (CAC)</span>
+              <span class="control-value" id="valMarketing">R$ 750</span>
+            </div>
+            <input type="range" id="inputMarketing" min="200" max="3000" step="50" value="750">
+          </div>
+
+          <div class="control-group">
+            <div class="control-header">
+              <span>Hospedagem & Infraestrutura</span>
+              <span class="control-value" id="valHospedagem">R$ 70</span>
+            </div>
+            <input type="range" id="inputHospedagem" min="30" max="500" step="10" value="70">
+          </div>
+        </div>
+
+        <div class="card" style="font-size: 0.85rem; line-height: 1.5; color: var(--text-muted);">
+          <strong style="color: var(--primary);">Capital de Giro Cadastrado:</strong> R$ 1.600,00<br>
+          <span id="runwayInfo">Sustenta ~2 meses de operação fixa sem receita.</span>
+        </div>
+      </aside>
+
+      <!-- Painel de Resultados & Gráficos -->
+      <main>
+        <!-- KPI Metrics -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-title">Receita Mensal</div>
+            <div class="kpi-value" id="kpiReceita">R$ 15.000</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-title">Custo Fixo Mensal</div>
+            <div class="kpi-value" id="kpiCusto">R$ 820</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-title">Lucro Líquido / Mês</div>
+            <div class="kpi-value positive" id="kpiLucro">R$ 14.180</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-title">Lucro Projetado / Ano</div>
+            <div class="kpi-value positive" id="kpiLucroAno">R$ 170.160</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-title">Break even</div>
+            <div class="kpi-value" id="kpiBreakeven">82</div>
+          </div>
+        </div>
+
+        <!-- Gráfico 1: Receita vs Custos vs Lucro -->
+        <div class="card">
+          <h2>Comparativo Financeiro Mensal</h2>
+          <div class="chart-container">
+            <canvas id="chartFinanceiro"></canvas>
+          </div>
+        </div>
+
+        <!-- Gráfico 2: Curva de Escala e Ponto de Equilíbrio -->
+        <div class="card">
+          <h2>Curva de Lucro & Ponto de Equilíbrio</h2>
+          <div class="chart-container">
+            <canvas id="chartCurva"></canvas>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- Explicação do Break Even -->
+    <div class="card" style="margin-top: 4px;">
+      <h2>O que é Break Even?</h2>
+      <p style="color: var(--text-muted); line-height: 1.6; font-size: 0.95rem;">
+        O <strong>Break Even</strong> (ou Ponto de Equilíbrio) é o momento exato em que as receitas da empresa se igualam aos seus custos totais. Em outras palavras, é a quantidade mínima de colaboradores que você precisa atender para pagar todas as despesas da operação, sem ter prejuízo nem lucro. A partir desse número, cada novo colaborador ativo passa a gerar lucro real para o negócio.
+      </p>
+    </div>
+
+  </div>
+
+  <script>
+    // Referências aos inputs
+    const inputPessoas = document.getElementById('inputPessoas');
+    const inputPreco = document.getElementById('inputPreco');
+    const inputMarketing = document.getElementById('inputMarketing');
+    const inputHospedagem = document.getElementById('inputHospedagem');
+
+    // Referências de texto dos labels
+    const valPessoas = document.getElementById('valPessoas');
+    const valPreco = document.getElementById('valPreco');
+    const valMarketing = document.getElementById('valMarketing');
+    const valHospedagem = document.getElementById('valHospedagem');
+
+    // Referências de KPIs
+    const kpiReceita = document.getElementById('kpiReceita');
+    const kpiCusto = document.getElementById('kpiCusto');
+    const kpiLucro = document.getElementById('kpiLucro');
+    const kpiLucroAno = document.getElementById('kpiLucroAno');
+    const kpiBreakeven = document.getElementById('kpiBreakeven');
+    const runwayInfo = document.getElementById('runwayInfo');
+
+    // Instanciação dos Gráficos com Chart.js
+    const ctxFin = document.getElementById('chartFinanceiro').getContext('2d');
+    const chartFinanceiro = new Chart(ctxFin, {
+      type: 'bar',
+      data: {
+        labels: ['Receita Bruta', 'Custo Fixo Total', 'Lucro Líquido'],
+        datasets: [{
+          data: [15000, 820, 14180],
+          backgroundColor: ['#1e3d59', '#ff6e40', '#17b978'],
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: {
+              callback: (v) => 'R$ ' + v.toLocaleString('pt-BR')
+            }
+          }
+        }
+      }
+    });
+
+    const ctxCurva = document.getElementById('chartCurva').getContext('2d');
+    const chartCurva = new Chart(ctxCurva, {
+      type: 'line',
+      data: {
+        labels: [],
+        datasets: [
+          {
+            label: 'Lucro Líquido (R$)',
+            data: [],
+            borderColor: '#1e3d59',
+            backgroundColor: 'rgba(30, 61, 89, 0.08)',
+            fill: true,
+            tension: 0.1,
+            pointRadius: 0
+          },
+          {
+            label: 'Ponto Zero (Equilíbrio)',
+            data: [],
+            borderColor: '#ff6e40',
+            borderDash: [5, 5],
+            pointRadius: 0,
+            fill: false
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'top' }
+        },
+        scales: {
+          x: {
+            title: { display: true, text: 'Pessoas Ativas' }
+          },
+          y: {
+            ticks: {
+              callback: (v) => 'R$ ' + v.toLocaleString('pt-BR')
+            }
+          }
+        }
+      }
+    });
+
+    // Função de Cálculo e Atualização
+    function updateSimulator() {
+      const pessoas = parseInt(inputPessoas.value);
+      const preco = parseFloat(inputPreco.value);
+      const marketing = parseFloat(inputMarketing.value);
+      const hospedagem = parseFloat(inputHospedagem.value);
+
+      // Labels
+      valPessoas.innerText = pessoas.toLocaleString('pt-BR');
+      valPreco.innerText = `R$ ${preco.toFixed(2).replace('.', ',')}`;
+      valMarketing.innerText = `R$ ${marketing.toLocaleString('pt-BR')}`;
+      valHospedagem.innerText = `R$ ${hospedagem.toLocaleString('pt-BR')}`;
+
+      // Cálculos Financeiros
+      const custoTotal = marketing + hospedagem;
+      const receita = pessoas * preco;
+      const lucro = receita - custoTotal;
+      const lucroAno = lucro * 12;
+      const breakevenPessoas = Math.ceil(custoTotal / preco);
+      const runwayMeses = (1600 / custoTotal).toFixed(1);
+
+      // Atualiza KPIs
+      kpiReceita.innerText = `R$ ${receita.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+      kpiCusto.innerText = `R$ ${custoTotal.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+      kpiLucro.innerText = `R$ ${lucro.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+      kpiLucroAno.innerText = `R$ ${lucroAno.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+      kpiBreakeven.innerText = `${breakevenPessoas}`;
+      runwayInfo.innerText = `Sustenta ~${runwayMeses} meses de operação com faturamento zero.`;
+
+      // Atualiza Gráfico 1
+      chartFinanceiro.data.datasets[0].data = [receita, custoTotal, lucro];
+      chartFinanceiro.update();
+
+      // Atualiza Gráfico 2 (Curva de Lucro de 0 até o dobro da meta atual ou max 5000)
+      const maxRange = Math.max(pessoas * 1.5, 1000);
+      const step = Math.round(maxRange / 25);
+      const labelsCurva = [];
+      const dataLucro = [];
+      const dataZero = [];
+
+      for (let v = 0; v <= maxRange; v += step) {
+        labelsCurva.push(v);
+        dataLucro.push((v * preco) - custoTotal);
+        dataZero.push(0);
+      }
+
+      chartCurva.data.labels = labelsCurva;
+      chartCurva.data.datasets[0].data = dataLucro;
+      chartCurva.data.datasets[1].data = dataZero;
+      chartCurva.update();
+    }
+
+    // Event Listeners
+    [inputPessoas, inputPreco, inputMarketing, inputHospedagem].forEach(input => {
+      input.addEventListener('input', updateSimulator);
+    });
+
+    // Iniciação
+    updateSimulator();
+  </script>
+</body>
+</html>
